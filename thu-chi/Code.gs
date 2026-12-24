@@ -56,6 +56,7 @@ function newPin_(n) {
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index').setTitle('Thu chi')
+    .setFaviconUrl('https://raw.githubusercontent.com/kytandinh-sys/uthienquan2/c471a33de8f6e6e644061d90cdb0a2c31346ee98/thu-chi/icon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
