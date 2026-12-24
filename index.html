@@ -300,7 +300,6 @@ $('goOrder').onclick=()=>tab('order');
 function drawCats(){$('cats').innerHTML=cats.map(c=>`<button type="button" class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
 $('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;drawCats();drawList()}};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
-// Ảnh từ Sheets không mở được (chưa chia sẻ) thì quay về ảnh/hình vẽ có sẵn
 $('list').addEventListener('error',e=>{const s=e.target.getAttribute&&e.target.getAttribute('src');if(e.target.tagName==='IMG'&&s&&!BADIMG.has(s)&&/^https:/.test(s)){BADIMG.add(s);drawList()}},true);
 function drawList(){
  const q=norm($('q').value.trim());
@@ -354,6 +353,8 @@ $('sdCopy').onclick=()=>copy(msg()).then(ok=>toast(ok?'Đã chép lại đơn':'
 $('sdX').onclick=()=>$("sdlg").close();
 const HOOK='https://hooks.zapier.com/hooks/catch/22129101/CDnbfSJ7UEuT14TYz/';
 const WEB=true;
+// Địa chỉ nhận đơn Google Apps Script (/exec). Trống = tạm gửi đơn bằng tin nhắn SMS tới máy quán.
+const GAS='';
 function params(){
  const k=kind(),L=lines(cart),[y,m,d]=$('dt').value.split('-');
  return {kind:k,ten:$('nm').value.trim(),sdt:$('ph').value.trim(),ngay:d?d+'/'+m+'/'+y:'',
@@ -367,8 +368,12 @@ function showOk(sure){$('okP').hidden=false;$('okN').textContent='Thấy trang b
 $('sendNow').addEventListener('click',e=>{
  if(!check()){e.preventDefault();return}
  const P=params();$('pv').hidden=false;$('pv').textContent=msg();
+ if(WEB&&!GAS){const t=msg(),ua=navigator.userAgent;$('sendNow').href='sms:0795555585'+(/iPhone|iPad|Mac/.test(ua)?'&':'?')+'body='+encodeURIComponent(t);
+  $('okPh').textContent=$('ph').value.trim();$('okT').textContent='Bấm GỬI trong ứng dụng Tin nhắn vừa mở';$('okP').hidden=true;$('okN').hidden=false;
+  $('okN').innerHTML='Tin nhắn đơn đã soạn sẵn gửi tới số quán 0795 555 585, bạn chỉ cần bấm Gửi. Quán sẽ gọi lại xác nhận. Không mở được thì gọi <a href="tel:0795555585">0795 555 585</a>.';
+  setTimeout(()=>{try{$('okdlg').showModal()}catch(x){}},600);return}
  if(WEB){e.preventDefault();const b=$('sendNow');if(b.dataset.busy)return;const key=JSON.stringify(P);if(key===WEB_LAST&&Date.now()-WEB_AT<180000){showOk(true);return}b.dataset.busy=1;b.textContent='Đang gửi...';
-  fetch(HOOK,{method:'POST',mode:'no-cors',body:new URLSearchParams(P)}).then(()=>{WEB_LAST=key;WEB_AT=Date.now();showOk(true);cart={};save();drawAll()},()=>showFail()).finally(()=>{delete b.dataset.busy;b.textContent='✔ Gửi đơn cho quán'});return}
+  fetch(GAS||HOOK,{method:'POST',mode:'no-cors',body:new URLSearchParams(P)}).then(()=>{WEB_LAST=key;WEB_AT=Date.now();showOk(true);cart={};save();drawAll()},()=>showFail()).finally(()=>{delete b.dataset.busy;b.textContent='✔ Gửi đơn cho quán'});return}
  $('sendNow').href=HOOK+'?'+new URLSearchParams(P).toString();
  setTimeout(()=>showOk(false),400)});
 $('sendFb').onclick=()=>send(PAGE,true,'Messenger');
