@@ -367,6 +367,11 @@ function params(){
   mon:L.map(([i,q])=>q+' '+M[i][1]).join(', '),tam_tinh:L.length?vnd(total(cart)):'',
   ghi_chu:$('gc').value.trim(),hp:'',src:WEB?'web':'app'}}
 let WEB_LAST='',WEB_AT=0;
+// Báo nhân viên qua Google Form (Gmail trên điện thoại reo cả khi tắt màn hình). Chỉ gửi loại đơn, bàn, giờ; KHÔNG gửi tên, SĐT, địa chỉ.
+const FORM_BAO=['1FAIpQLSevy1MBVPv3zqa0JW-WjiLtM99uuz3-lZbPwD_4XDvkTFuhXA','1551028669'];
+function pingStaff(P){try{const K={tai_ban:'GỌI MÓN TẠI BÀN',ban:'ĐẶT BÀN',ship:'SHIP',lay:'TỰ ĐẾN LẤY',xe:'KHÁCH TỰ ĐẶT XE'};
+ const t=[K[P.kind]||'ĐƠN',P.so_ban?'Bàn '+P.so_ban:'',P.gio?'Giờ '+P.gio:'',P.ngay||'',P.so_nguoi?P.so_nguoi+' người':'',P.tam_tinh?'Tạm tính '+P.tam_tinh:''].filter(Boolean).join(' · ');
+ fetch('https://docs.google.com/forms/d/e/'+FORM_BAO[0]+'/formResponse',{method:'POST',mode:'no-cors',body:new URLSearchParams({['entry.'+FORM_BAO[1]]:t})}).catch(()=>{})}catch(e){}}
 function showFail(){$('okP').hidden=true;$('okT').textContent='Chưa gửi được đơn';$('okN').hidden=false;$('okN').innerHTML='Mạng đang chập chờn. Bạn bấm Gửi lại, hoặc gọi thẳng quán: <a class="b1 big" href="tel:0795555585">Gọi 0795 555 585</a>';try{$('okdlg').showModal()}catch(x){toast('Chưa gửi được, gọi 0795 555 585')}}
 function showOk(sure){if(TABLE&&sure){$('okP').hidden=true;$('okT').textContent='✔ Bếp đã nhận món của bàn '+TABLE;$('okN').hidden=false;$('okN').textContent='Món sẽ lên trong ít phút. Muốn gọi thêm thì chọn món rồi bấm Gửi món cho bếp lần nữa.';try{$('okdlg').showModal()}catch(x){toast('Bếp đã nhận món')}return}$('okP').hidden=false;$('okN').textContent='Thấy trang báo "success" hiện ra là quán đã nhận, bạn đóng trang đó lại. Không thấy trang đó thì bấm Gửi đơn lần nữa.';$('okPh').textContent=$('ph').value.trim();$('okT').textContent=sure?'✔ Quán đã nhận đơn của bạn':'Đơn đang được gửi tới quán';$('okN').hidden=sure;try{$('okdlg').showModal()}catch(x){toast(sure?'Quán đã nhận đơn, sẽ gọi bạn xác nhận':'Đang gửi đơn')}}
 $('sendNow').addEventListener('click',e=>{
@@ -377,7 +382,7 @@ $('sendNow').addEventListener('click',e=>{
   $('okN').innerHTML='Tin nhắn đơn đã soạn sẵn gửi tới số quán 0795 555 585, bạn chỉ cần bấm Gửi. Quán sẽ gọi lại xác nhận. Không mở được thì gọi <a href="tel:0795555585">0795 555 585</a>.';
   setTimeout(()=>{try{$('okdlg').showModal()}catch(x){}},600);return}
  if(WEB){e.preventDefault();const b=$('sendNow');if(b.dataset.busy)return;const key=JSON.stringify(P);if(key===WEB_LAST&&Date.now()-WEB_AT<180000){showOk(true);return}b.dataset.busy=1;b.textContent='Đang gửi...';
-  fetch(GAS||HOOK,{method:'POST',mode:'no-cors',body:new URLSearchParams(P)}).then(()=>{WEB_LAST=key;WEB_AT=Date.now();showOk(true);cart={};save();drawAll()},()=>showFail()).finally(()=>{delete b.dataset.busy;b.textContent='✔ Gửi đơn cho quán'});return}
+  fetch(GAS||HOOK,{method:'POST',mode:'no-cors',body:new URLSearchParams(P)}).then(()=>{pingStaff(P);WEB_LAST=key;WEB_AT=Date.now();showOk(true);cart={};save();drawAll()},()=>showFail()).finally(()=>{delete b.dataset.busy;b.textContent='✔ Gửi đơn cho quán'});return}
  $('sendNow').href=HOOK+'?'+new URLSearchParams(P).toString();
  setTimeout(()=>showOk(false),400)});
 $('sendFb').onclick=()=>send(PAGE,true,'Messenger');
