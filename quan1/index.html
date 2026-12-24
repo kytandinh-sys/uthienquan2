@@ -419,10 +419,10 @@ if(TABLE){document.body.classList.add('tbl');
  [...o.querySelectorAll('.btns+.note')].forEach(n=>n.textContent='Bấm Gửi món cho bếp là bếp nhận ngay, nhân viên mang món ra bàn '+TABLE+'.');
  const bn=document.createElement('p');bn.className='tblbar';bn.textContent='📍 Bạn đang ngồi Bàn '+TABLE+': chọn món, bấm "Xem & gửi món" để gửi bếp.';$('menu').insertBefore(bn,$('menu').children[1]);}
 // Menu sửa trên Google Sheets (chỉ bản web riêng; artifact không gọi được mạng ngoài)
-const SHEET='1JEnoOPYlWpX2hop_C00QFWvT3TcZM0pFAVKdMzWg8eQ';
+const SHEET='1vhJPHQC74_xLqRBQXZUoyrhGTsxxopzYp4J0piEjIHY';
 function parseCSV(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
 function driveImg(u){u=(u||'').trim();if(!u)return'';const m=u.match(/\/d\/([\w-]{20,})/)||u.match(/[?&]id=([\w-]{20,})/);if(m)return'https://lh3.googleusercontent.com/d/'+m[1]+'=w320';return/^https:\/\//.test(u)?u:''}
-if(false)fetch('https://docs.google.com/spreadsheets/d/'+SHEET+'/gviz/tq?tqx=out:csv&headers=1&sheet=Menu&t='+Date.now()).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{
+if(WEB)fetch('https://docs.google.com/spreadsheets/d/'+SHEET+'/gviz/tq?tqx=out:csv&headers=1&sheet=Menu&t='+Date.now()).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{
  const R=parseCSV(t).slice(1),o={};let nx=BASE.length;
  R.forEach(r=>{const n=(r[2]||'').trim();if(!n)return;let i=parseInt(r[0],10);if(!(i>=0))i=nx++;
   const d={i,g:(r[1]||'').trim()||'Món mới',n,p:parseFloat(String(r[3]||'0').replace(/[^\d.,]/g,'').replace(',','.'))||0,b:/x/i.test(r[4]||'')?1:0,off:/x/i.test(r[5]||'')?1:0};
