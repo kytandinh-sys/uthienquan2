@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Út Hiền - Báo đơn</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#b2121e">
+<link rel="apple-touch-icon" href="icon180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Báo đơn">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f6ece6;color:#2a1a12}header{background:#b2121e;color:#fff;padding:16px;font-size:20px;font-weight:700}
+main{padding:16px;max-width:460px;margin:auto}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+input{font-size:22px;padding:10px;width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:10px;letter-spacing:4px;text-align:center}
+button,a.btn{display:block;width:100%;box-sizing:border-box;font-size:18px;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#1f8a4c;color:#fff;font-weight:700;text-align:center;text-decoration:none}
+button.gray{background:#888}a.btn{background:#f2b705;color:#2a1a12}#msg{margin-top:10px;font-size:15px}.ok{color:#1f8a4c}.err{color:#b2121e}ol{padding-left:20px}li{margin:6px 0}</style></head>
+<body><header>🔔 Út Hiền - Báo đơn mới</header><main>
+<div class="card" id="ios" hidden><b>iPhone:</b> phải cài app ra màn hình chính mới nhận báo được.<ol><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) ở thanh dưới Safari.</li><li>Chọn <b>Thêm vào MH chính</b>, bấm Thêm.</li><li>Mở app <b>Báo đơn</b> vừa có trên màn hình, làm tiếp ở đây.</li></ol></div>
+<div class="card" id="box"><div id="who">Nhập mã PIN nhân viên của quán để bật báo đơn trên máy này.</div>
+<input id="pin" inputmode="numeric" maxlength="8" placeholder="Mã PIN"><button id="on">Bật báo đơn trên máy này</button>
+<button id="test" class="gray" hidden>Gửi thử 1 báo</button><button id="off" class="gray" hidden>Tắt báo trên máy này</button><div id="msg"></div></div>
+<a class="btn" href="https://script.google.com/macros/s/AKfycbwA1Gz1kmlseFCXXmFdMSRMkgg9vZwD9XytrJJZlPjmCElU_smhVLhVA61IcWcnWath/exec">Mở trang Đơn mới</a>
+<div class="card" style="margin-top:14px;font-size:14px">Có đơn là máy reo + rung, kể cả khi tắt màn hình. Bấm vào thông báo để mở trang đơn. Nên tắt chế độ tiết kiệm pin cho trình duyệt/app này.</div>
+</main><script>
+const WORKER='https://uthien-bao.ky-tandinh.workers.dev';
+const $=id=>document.getElementById(id),say=(t,c)=>{$('msg').textContent=t;$('msg').className=c||''};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ios&&!inst)$('ios').hidden=false;
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='==='.slice((s.length+3)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const post=(p,b)=>fetch(WORKER+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+let reg;
+async function init(){if(!('serviceWorker'in navigator)||!('PushManager'in window)){say(ios&&!inst?'Cài app ra màn hình chính trước (xem hướng dẫn trên).':'Máy/trình duyệt này không hỗ trợ báo đẩy. Dùng Chrome (Android) hoặc iPhone iOS 16.4+.','err');$('on').disabled=true;return}
+ reg=await navigator.serviceWorker.register('sw.js');const s=await reg.pushManager.getSubscription();const pin=localStorage.uhpin;
+ if(s&&pin){$('pin').value=pin;show(localStorage.uhquan)}}
+function show(q){$('who').innerHTML='Máy này đang nhận báo đơn của <b>'+(q||'quán')+'</b>.';$('test').hidden=$('off').hidden=false;$('on').textContent='Bật lại báo đơn'}
+$('on').onclick=async()=>{const pin=$('pin').value.trim();if(!pin)return say('Nhập mã PIN','err');say('Đang bật...');
+ try{if(await Notification.requestPermission()!=='granted')return say('Anh/chị chưa cho phép thông báo. Vào Cài đặt > Thông báo, cho phép rồi bấm lại.','err');
+  const {key}=await fetch(WORKER+'/khoa').then(r=>r.json());let s=await reg.pushManager.getSubscription();
+  if(s&&b64(key).toString()!==new Uint8Array(s.options.applicationServerKey||[]).toString()){await s.unsubscribe();s=null}
+  s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+  const r=await post('/dangky',{pin,sub:s.toJSON()});if(!r.ok)return say(r.err||'Lỗi','err');
+  localStorage.uhpin=pin;localStorage.uhquan=r.quan;show(r.quan);say('Đã bật. Bấm "Gửi thử 1 báo" để kiểm tra.','ok')}catch(e){say('Lỗi: '+e.message,'err')}};
+$('test').onclick=async()=>{const s=await reg.pushManager.getSubscription();if(!s)return say('Chưa bật','err');const r=await post('/thu',{pin:localStorage.uhpin,endpoint:s.endpoint});say(r.ok?'Đã gửi, máy sẽ reo trong vài giây.':'Lỗi: '+(r.err||r.st),r.ok?'ok':'err')};
+$('off').onclick=async()=>{const s=await reg.pushManager.getSubscription();if(s){await post('/huy',{pin:localStorage.uhpin,endpoint:s.endpoint}).catch(()=>0);await s.unsubscribe()}
+ localStorage.removeItem('uhpin');$('test').hidden=$('off').hidden=true;$('who').textContent='Đã tắt báo trên máy này.';$('on').textContent='Bật báo đơn trên máy này'};
+init();
+</script></body></html>

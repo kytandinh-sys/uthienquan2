@@ -369,10 +369,11 @@ function params(){
   ghi_chu:$('gc').value.trim(),hp:'',src:WEB?'web':'app',quan:'1'}}
 let WEB_LAST='',WEB_AT=0;
 // Báo nhân viên qua Google Form (Gmail trên điện thoại reo cả khi tắt màn hình). Chỉ gửi loại đơn, bàn, giờ; KHÔNG gửi tên, SĐT, địa chỉ.
+const BAO_Q='1';// app nhân viên báo đẩy (Cloudflare), chỉ gửi tín hiệu, không gửi thông tin khách
 const FORM_BAO=['1FAIpQLSc5PzyrPeYDjaO6Hu02R8cqCbyfW4kHO8CRz0UCmG4zEiKGtg','363653441'];
 function pingStaff(P){try{const K={tai_ban:'GỌI MÓN TẠI BÀN',ban:'ĐẶT BÀN',ship:'SHIP',lay:'TỰ ĐẾN LẤY',xe:'KHÁCH TỰ ĐẶT XE'};
  const t=[K[P.kind]||'ĐƠN',P.so_ban?'Bàn '+P.so_ban:'',P.gio?'Giờ '+P.gio:'',P.ngay||'',P.so_nguoi?P.so_nguoi+' người':'',P.tam_tinh?'Tạm tính '+P.tam_tinh:''].filter(Boolean).join(' · ');
- fetch('https://docs.google.com/forms/d/e/'+FORM_BAO[0]+'/formResponse',{method:'POST',mode:'no-cors',body:new URLSearchParams({['entry.'+FORM_BAO[1]]:t})}).catch(()=>{})}catch(e){}}
+ fetch('https://docs.google.com/forms/d/e/'+FORM_BAO[0]+'/formResponse',{method:'POST',mode:'no-cors',body:new URLSearchParams({['entry.'+FORM_BAO[1]]:t})}).catch(()=>{});fetch('https://uthien-bao.ky-tandinh.workers.dev/ping?q='+BAO_Q,{mode:'no-cors'}).catch(()=>{})}catch(e){}}
 function showFail(){$('okP').hidden=true;$('okT').textContent='Chưa gửi được đơn';$('okN').hidden=false;$('okN').innerHTML='Mạng đang chập chờn. Bạn bấm Gửi lại, hoặc gọi thẳng quán: <a class="b1 big" href="tel:0703368369">Gọi 070 336 8369</a>';try{$('okdlg').showModal()}catch(x){toast('Chưa gửi được, gọi 070 336 8369')}}
 function showOk(sure){if(TABLE&&sure){$('okP').hidden=true;$('okT').textContent='✔ Bếp đã nhận món của bàn '+TABLE;$('okN').hidden=false;$('okN').textContent='Món sẽ lên trong ít phút. Muốn gọi thêm thì chọn món rồi bấm Gửi món cho bếp lần nữa.';try{$('okdlg').showModal()}catch(x){toast('Bếp đã nhận món')}return}$('okP').hidden=false;$('okN').textContent='Thấy trang báo "success" hiện ra là quán đã nhận, bạn đóng trang đó lại. Không thấy trang đó thì bấm Gửi đơn lần nữa.';$('okPh').textContent=$('ph').value.trim();$('okT').textContent=sure?'✔ Quán đã nhận đơn của bạn':'Đơn đang được gửi tới quán';$('okN').hidden=sure;try{$('okdlg').showModal()}catch(x){toast(sure?'Quán đã nhận đơn, sẽ gọi bạn xác nhận':'Đang gửi đơn')}}
 $('sendNow').addEventListener('click',e=>{
