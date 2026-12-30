@@ -303,9 +303,11 @@ function drawCats(){$('cats').innerHTML=cats.map(c=>`<button type="button" class
 $('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;drawCats();drawList()}};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
 $('list').addEventListener('error',e=>{const s=e.target.getAttribute&&e.target.getAttribute('src');if(e.target.tagName==='IMG'&&s&&!BADIMG.has(s)&&/^https:/.test(s)){BADIMG.add(s);drawList()}},true);
+const isCombo=m=>m[0]==='Combo'||/^Mẹt /i.test(m[1]);// combo, mẹt lên đầu danh sách
 function drawList(){
  const q=norm($('q').value.trim());
  const rows=M.map((m,i)=>[m,i]).filter(([m,i])=>SHOW(i)&&(q?norm(m[1]+' '+m[0]).includes(q):(cat==='Tất cả'||m[0]===cat)));
+ if(!q)rows.sort((a,b)=>isCombo(b[0])-isCombo(a[0]));
  $('list').innerHTML=rows.map(([m,i])=>`<div class="item pic${OFF.has(i)?' off':''}">${imgOf(m)?`<img src="${esc(imgOf(m))}" alt="${esc(m[1])}" loading="lazy">`:`<svg class="art" viewBox="0 0 84 84" role="img" aria-label="Hình minh họa ${esc(m[1])}">${artOf(m)}</svg>`}<div class="n"><b>${esc(m[1])}${m[3]?'<span class="hot">BÁN CHẠY</span>':''}</b><small>${esc(m[0])} · ${price(i)}</small></div><div class="qty"><button type="button" class="ed" data-e="${i}" aria-label="Sửa ${esc(m[1])}">✎</button>${OFF.has(i)?'<small>Đang ẩn</small>':''}${cart[i]?`<button type="button" data-d="${i}" aria-label="Bớt">−</button><output>${cart[i]}</output>`:''}<button type="button" class="add" data-a="${i}" aria-label="Thêm ${esc(m[1])}">+</button></div></div>`).join('')||'<p class="note">Không thấy món này. Gọi 070 336 8369 để hỏi thêm.</p>';
 }
 $('q').oninput=drawList;
@@ -320,11 +322,14 @@ function drawCart(){
  $('bar').hidden=!n;$('bn').textContent=n+' món';$('bs').textContent=vnd(total(cart));
  $('mine').textContent=L.length?'Bạn đã chọn: '+L.map(([i,q])=>q+' '+M[i][1]).join(', '):'Bạn chưa chọn món nào. Vào Thực đơn để chọn.';
 }
-function drawAll(){drawList();drawCart()}
+function drawAll(){drawList();drawCart();autoKind()}
 
 const kind=()=>document.querySelector('input[name=k]:checked').value;
 function drawKind(){if(TABLE){['banOnly','shipOnly','asapW','shipNote'].forEach(i=>$(i).hidden=true);return}const k=kind();$('tmL').textContent=k==='ban'?'Giờ đến':'Giờ nhận hàng';$('dtL').textContent=k==='ban'?'Ngày đến':'Ngày nhận hàng';$('asapW').hidden=k==='ban';$('tm').disabled=k!=='ban'&&$('asap').checked;$('banOnly').hidden=k!=='ban';$('shipOnly').hidden=k!=='ship';$('shipNote').hidden=k!=='ship'}
-$('kind').onchange=drawKind;$('asap').onchange=drawKind;
+// Có món trong giỏ thì tự chuyển sang ship, trừ khi khách đã tự chọn
+let kindPicked=false;
+function autoKind(){if(TABLE||kindPicked)return;$(lines(cart).length?'k2':'k1').checked=true;drawKind()}
+$('kind').onchange=()=>{kindPicked=true;drawKind()};$('asap').onchange=drawKind;
 {const K=['nm','ph','ad'];try{const v=JSON.parse(localStorage.getItem('uh1khach')||'{}');K.forEach(i=>{if(v[i]&&!$(i).value)$(i).value=v[i]})}catch(e){}
  K.forEach(i=>$(i).addEventListener('change',()=>{try{const v={};K.forEach(j=>v[j]=$(j).value.trim());localStorage.setItem('uh1khach',JSON.stringify(v))}catch(e){}}))}
 {const d=new Date();$('dt').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -403,7 +408,7 @@ $('merge').onclick=()=>{
  const o=$('mergeOut');
  if(!who.length){o.innerHTML='<p class="note">Chưa đọc được mã nào. Mã có dạng: UH1 Tên: 44x1 108x2</p>';return}
  o.innerHTML=who.map(([n,p])=>`<div class="who">${esc(n)}</div><div class="note">${esc(p.join(', '))}</div>`).join('')+`<div class="total"><span>${who.length} người góp</span><span>${vnd(total(sum))}</span></div><div class="btns"><button class="b1" id="useMerge" type="button">Dùng đơn gộp để đặt bàn</button></div>`;
- $('useMerge').onclick=()=>{cart=sum;save();drawAll();$('pp').value=Math.max(who.length,+$('pp').value||0);$('k1').checked=true;drawKind();tab('order');toast('Đã gộp món vào đơn')}};
+ $('useMerge').onclick=()=>{kindPicked=true;cart=sum;save();drawAll();$('pp').value=Math.max(who.length,+$('pp').value||0);$('k1').checked=true;drawKind();tab('order');toast('Đã gộp món vào đơn')}};
 
 function calc(){
  const T=+$('st').value||0,N=Math.max(1,+$('sn').value||1),B=Math.min(+$('sb').value||0,T),D=Math.min(Math.max(0,+$('sd').value||0),N);
